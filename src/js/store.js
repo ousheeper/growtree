@@ -95,6 +95,9 @@
         stats: { clicks: 0, sessions: 0, bornTrees: 1, harvest: { flower: 0, fruit: 0, mushroom: 0, crystal: 0 }, keysToday: 0, keysTotal: 0, keyDay: '', keyNut: 0, soaked: 0, bigHarvest: 0, palettes: [], rains: 0, snows: 0, sold: 0, coinsEarned: 0, coinsSpent: 0, purchases: 0, seasons: [], seasonChanges: 0 },
         weather: null,
         liveWeather: null,
+        focus: { running: false, startedAt: 0, endsAt: 0, remain: 25 * 60000, total: 25 * 60000, completed: 0, abandoned: 0, streak: 0, lastResult: '' },
+        ecology: { enabled: true, seen: {}, encounters: 0, lastSpawnAt: 0 },
+        bond: { name: '青岚', personality: 'calm', xp: 0, level: 1, lastVisitDay: '', loginStreak: 0, memories: [], unlocked: [1], lastReplyAt: 0, eventCount: 0 },
         plugins: { enabled: null, order: null, active: 'codex', known: [] },
         ui: { panelOpen: true, alwaysOnTop: true, overlay: false, passThrough: false, scale: 1, stageH: 940, mode: 'water', barsAutoHide: false, soundOn: true, soundVolume: 0.5, liveWeather: false }
       };
@@ -118,6 +121,13 @@
       if (typeof s.coins !== 'number' || !isFinite(s.coins)) s.coins = 30;
       s.stock = Object.assign({ flower: 0, fruit: 0, mushroom: 0, crystal: 0 }, s.stock || {});
       s.buffs = Object.assign({ moistUntil: 0, bloomUntil: 0, lucky: false }, s.buffs || {});
+      s.focus = Object.assign({ running: false, startedAt: 0, endsAt: 0, remain: 25 * 60000, total: 25 * 60000, completed: 0, abandoned: 0, streak: 0, lastResult: '' }, loaded.focus || {});
+      s.ecology = Object.assign({ enabled: true, seen: {}, encounters: 0, lastSpawnAt: 0 }, loaded.ecology || {});
+      if (!s.ecology.seen || typeof s.ecology.seen !== 'object') s.ecology.seen = {};
+      s.bond = Object.assign({ name: '青岚', personality: 'calm', xp: 0, level: 1, lastVisitDay: '', loginStreak: 0, memories: [], unlocked: [1], lastReplyAt: 0, eventCount: 0 }, loaded.bond || {});
+      if (!Array.isArray(s.bond.memories)) s.bond.memories = [];
+      if (!Array.isArray(s.bond.unlocked)) s.bond.unlocked = [1];
+      if (typeof s.bond.name !== 'string' || !s.bond.name.trim()) s.bond.name = '青岚';
       if (!Array.isArray(s.pruned)) s.pruned = [];
       // 自愈：主干（'r' 或不含层级的路径）不能剪，历史存档里若有就丢掉，否则整棵树是空的
       s.pruned = s.pruned.filter((x) => typeof x === 'string' && x.indexOf('.') > 0);

@@ -1,7 +1,7 @@
 {
   "name": "desktop-growtree",
-  "version": "1.5.0",
-  "description": "Desktop growth tree widget with hot-swappable side panels",
+  "version": "2.2.0",
+  "description": "Moonlit conservatory art edition of the Desktop Grow Tree widget",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -21,7 +21,7 @@
   },
   "build": {
     "appId": "com.growtree.desktop",
-    "productName": "GrowTree",
+    "productName": "GrowTree Art Edition",
     "directories": {
       "output": "dist",
       "buildResources": "build"

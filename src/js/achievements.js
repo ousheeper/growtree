@@ -64,6 +64,12 @@
     { id: 'keys50k', cat: 'explore', tier: 3, icon: 'key', name: '键盘炼金', desc: '全机累计敲击 50,000 次', goal: 50000, value: (s) => n(s.stats.keysTotal) },
     { id: 'palette4', cat: 'explore', tier: 2, icon: 'palette', name: '四色', desc: '四种花色都试过一遍', goal: 4, value: (s) => n((s.stats.palettes || []).length) },
     { id: 'sessions50', cat: 'explore', tier: 1, icon: 'sun', name: '常客', desc: '打开它 50 次', goal: 50, value: (s) => n(s.stats.sessions) },
+    { id: 'focus_first', cat: 'explore', tier: 1, icon: 'moon', name: '定神', desc: '完成第一轮专注生长', goal: 1, value: (s) => n(s.focus && s.focus.completed) },
+    { id: 'focus_streak5', cat: 'explore', tier: 2, icon: 'sun', name: '心流', desc: '连续完成 5 轮专注生长', goal: 5, value: (s) => n(s.focus && s.focus.streak) },
+    { id: 'eco3', cat: 'explore', tier: 1, icon: 'leaf', name: '来客', desc: '记录 3 种树边访客', goal: 3, value: (s) => n(s.ecology && Object.keys(s.ecology.seen || {}).length) },
+    { id: 'eco_all', cat: 'explore', tier: 3, icon: 'tree', name: '小小世界', desc: '记录全部 7 种树边访客', goal: 7, value: (s) => n(s.ecology && Object.keys(s.ecology.seen || {}).length) },
+    { id: 'eco25', cat: 'explore', tier: 2, icon: 'hand', name: '相熟', desc: '与树边访客互动 25 次', goal: 25, value: (s) => n(s.ecology && s.ecology.encounters) },
+    { id: 'bond5', cat: 'explore', tier: 3, icon: 'moon', name: '共鸣', desc: '与树达到最高羁绊', goal: 5, value: (s) => n(s.bond && s.bond.level) },
 
     /* ---------- 陪伴 ---------- */
     { id: 'day1', cat: 'keep', tier: 1, icon: 'moon', name: '一日', desc: '这棵树活满 1 天', goal: 1, value: (s) => n((Date.now() - (s.bornAt || Date.now())) / DAY) },

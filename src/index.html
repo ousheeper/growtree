@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'self' file:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: file:;">
-<title>生长之树</title>
+<title>生长之树 · 月下生态瓶</title>
 <link rel="stylesheet" href="styles/base.css">
 <link rel="stylesheet" href="styles/plugins.css">
+<link rel="stylesheet" href="styles/art-edition.css">
+<link rel="stylesheet" href="styles/life.css">
 </head>
 <body>
 <div id="app">
@@ -35,6 +37,8 @@
     </div>
 
     <svg id="tree" viewBox="0 0 460 800" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg>
+    <div class="ecology-layer" id="ecologyLayer" aria-label="桌面生态"></div>
+    <div class="life-fx" id="lifeFx" aria-hidden="true"></div>
 
     <div class="clouds" id="clouds" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="season-layer" id="seasonLayer" aria-hidden="true"></div>
@@ -56,12 +60,22 @@
           <svg class="mi" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.8l7.2 5.2-3.4.5 1.8 4-1.6.7-1.8-4-1.6 1.4Z" fill="currentColor"/></svg>点击</button>
       </div>
       <button class="chip on" id="btnTop" title="点一下切换：置顶 / 不挡住其他软件">置 顶</button>
-      <button class="chip" id="btnThrough" title="鼠标穿透，点不到任何东西 (Ctrl+Alt+L 恢复)">穿 透</button>
+      <button class="chip" id="btnThrough" title="鼠标穿透；再次点击或按 Ctrl+Alt+L / Ctrl+Alt+Shift+L 恢复">穿 透</button>
       <button class="chip icon" id="btnHide" title="隐藏到托盘 (Ctrl+Alt+T)">–</button>
     </div>
 
     <div class="wx ui-hit" id="seasonChip" title="季节"></div>
     <div class="wx ui-hit" id="wxChip" title="天气"></div>
+
+    <button class="focus-hud ui-hit" id="focusHud" title="专注生长 · 点此打开专注页">
+      <span class="focus-hud-ring"><i id="focusHudFill"></i></span>
+      <span class="focus-hud-copy"><small id="focusHudLbl">专注生长</small><b id="focusHudTime">25:00</b></span>
+    </button>
+
+    <button class="bond-speech ui-hit" id="bondSpeech" title="树在说话 · 点此打开羁绊页">
+      <small id="bondSpeaker">青岚</small>
+      <span id="bondSpeechText"></span>
+    </button>
 
     <div class="floats" id="floats"></div>
     <div class="fx" id="fx"></div>
@@ -136,6 +150,10 @@
 <script src="js/weather.js"></script>
 <script src="js/liveweather.js"></script>
 <script src="js/sky.js"></script>
+<script src="js/focus.js"></script>
+<script src="js/life.js"></script>
+<script src="js/ecology.js"></script>
+<script src="js/bond.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -64,6 +64,15 @@
       this.mountInitial();
       this.setMode(ui.mode || 'water');
       this.renderTree(false);
+      if (window.Focus) Focus.init(this);
+      if (window.Life) Life.init(this);
+      if (window.Ecology) Ecology.init(this);
+      if (window.Bond) Bond.init(this);
+      if (window.native && window.native.onKeysPulse) {
+        window.native.onKeysPulse((p) => {
+          if (p && p.n && window.Life) Life.pulse(p.n);
+        });
+      }
       this.updateBar();
       this.checkAchievements();
       this.startLoop();
@@ -312,6 +321,7 @@
       if (window.Fx) window.Fx.shear(x, y);
       this.toast(`剪掉 ${info.cut} 根枝条 · 养分 +${reward}`);
       Store.log(`剪去一枝（连带 ${info.cut} 根），树把养分挪给了别的枝头。`, 'grow');
+      if (window.Bond) Bond.action('prune', { cut: info.cut });
       this.updateFab();
       this.renderDock();
       this.checkAchievements();
@@ -322,6 +332,7 @@
       if (gain == null) return;
       if (window.Fx) window.Fx.poke(x, y);
       if (window.Sound) Sound.poke();
+      if (window.Bond) Bond.action('poke');
       this.floatText(x, y - 14, '+1');
       this.updateBar();
     },
@@ -403,6 +414,7 @@
         .join(' · ');
       this.toast(`收获 ${n} 份 · ${parts} · 入库 +${n} · 养分 +${n}`);
       Store.log(`收下 ${n} 份（${parts}），枝头轻了一些。`, 'feed');
+      if (window.Bond) Bond.action('harvest', { n, parts });
       this.checkAchievements();
       return n;
     },
@@ -835,12 +847,11 @@
 
     toggleThrough() {
       this.userThrough = !this.userThrough;
-      Store.state.ui.passThrough = this.userThrough;
-      Store.saveSoon();
+      Store.state.ui.passThrough = false;
       $('#btnThrough').classList.toggle('on', this.userThrough);
       if (this.userThrough) {
         window.native.setThrough(true);
-        this.toast('鼠标已穿透 · 再按 Ctrl+Alt+L 恢复');
+        this.toast('鼠标已穿透 · 按 Ctrl+Alt+L 或 Ctrl+Alt+Shift+L 恢复');
       } else {
         this.ignoring = false;
         window.native.setThrough(false);
@@ -873,6 +884,7 @@
       if (Store.state.stats.clicks % 6 === 0) {
         Store.log('又浇了一层露水，土面浮起细小的气泡。', 'feed');
       }
+      if (window.Bond) Bond.action('water', { gain });
     },
 
     togglePanel(force) {
@@ -939,9 +951,14 @@
       $('#btnTop').classList.toggle('on', topOn);
       $('#btnTop').textContent = topOn ? '置 顶' : '不 挡';
       $('#btnTop').title = topOn ? '正在盖在其他软件上面，点一下改成"不挡"' : '现在不挡其他软件，点一下改回置顶';
-      this.userThrough = !!ui.passThrough;
+      // 穿透只对当前会话有效。旧存档即使记着 true，也在启动时视为已恢复，
+      // 避免全局热键被其他软件占用后出现完全无法操作窗口的情况。
+      this.userThrough = false;
+      if (ui.passThrough) {
+        ui.passThrough = false;
+        Store.saveSoon();
+      }
       $('#btnThrough').classList.toggle('on', this.userThrough);
-      if (this.userThrough) window.native.setThrough(true);
       this.applyBarsAuto();
     },
 
@@ -1001,13 +1018,14 @@
         else if (cmd.type === 'passthrough') {
           // 来自托盘/热键：只同步 UI，不再回写主进程
           this.userThrough = !!cmd.value;
-          Store.state.ui.passThrough = this.userThrough;
+          Store.state.ui.passThrough = false;
           $('#btnThrough').classList.toggle('on', this.userThrough);
-          if (!this.userThrough) {
-            this.ignoring = false;
-            window.native.setThrough(false);
-          }
-          this.toast(this.userThrough ? '鼠标已穿透' : '鼠标已恢复');
+          if (!this.userThrough) this.ignoring = false;
+          this.toast(
+            this.userThrough
+              ? '鼠标已穿透 · 按 Ctrl+Alt+L 或 Ctrl+Alt+Shift+L 恢复'
+              : '鼠标已恢复'
+          );
         }
       });
 

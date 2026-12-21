@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('native', {
   fetchWeather: () => ipcRenderer.invoke('wx:fetch'),
   resetState: () => ipcRenderer.invoke('state:reset'),
   onKeys: (cb) => ipcRenderer.on('keys', (_e, payload) => cb(payload)),
+  onKeysPulse: (cb) => ipcRenderer.on('keys-pulse', (_e, payload) => cb(payload)),
   listPlugins: () => ipcRenderer.invoke('plugins:list'),
   openPluginsDir: () => ipcRenderer.invoke('plugins:open'),
   reloadPlugins: () => ipcRenderer.invoke('plugins:reload'),

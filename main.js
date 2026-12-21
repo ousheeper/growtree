@@ -62,7 +62,9 @@ let firstRun = false; // 老存档没记过窗口位置：这次启动要把太�
 /* ---------------- 键盘敲击统计 ---------------- */
 let keyWatcher = null;
 let keyTimer = null;
+let keyPulseTimer = null;
 let keyBuf = 0;
+let keyPulseBuf = 0;
 let keyTotal = 0;
 
 function startKeyWatcher() {
@@ -74,14 +76,25 @@ function startKeyWatcher() {
       if (down.has(e.keycode)) return;
       down.add(e.keycode);
       keyBuf += 1;
+      keyPulseBuf += 1;
     });
     uIOhook.on('keyup', (e) => down.delete(e.keycode));
     uIOhook.start();
     keyWatcher = uIOhook;
     keyTimer = setInterval(flushKeys, 2000);
+    keyPulseTimer = setInterval(flushKeyPulse, 120);
     bootLog('[keys] watcher started');
   } catch (e) {
     bootLog('[keys] watcher failed: ' + (e && e.message));
+  }
+}
+
+function flushKeyPulse() {
+  if (!keyPulseBuf) return;
+  const n = keyPulseBuf;
+  keyPulseBuf = 0;
+  if (win && !win.isDestroyed() && !win.webContents.isLoading()) {
+    win.webContents.send('keys-pulse', { n, at: Date.now() });
   }
 }
 
@@ -95,15 +108,19 @@ function flushKeys() {
 
 function stopKeyWatcher() {
   if (keyTimer) clearInterval(keyTimer);
+  if (keyPulseTimer) clearInterval(keyPulseTimer);
   keyTimer = null;
+  keyPulseTimer = null;
   try {
     if (keyWatcher) keyWatcher.stop();
   } catch (e) {
     /* ignore */
   }
   keyWatcher = null;
+  keyPulseBuf = 0;
 } // 首启时太阳还没摆到树冠上方，此时不要给渲染进程报坐标
 let tray = null;
+let throughMenuItem = null;
 let quitting = false;
 let passThrough = false;
 let loadingSave = false; // 读档/导入期间别让旧渲染进程把旧状态写回来
@@ -385,7 +402,7 @@ function createWindow() {
     skipTaskbar: true,
     alwaysOnTop: ui.alwaysOnTop !== false,
     show: false,
-    title: '生长之树',
+    title: '生长之树 · 月下生态瓶',
     webPreferences: {
       preload: path.join(ROOT, 'preload.js'),
       contextIsolation: true,
@@ -551,9 +568,11 @@ function createWindow() {
 
   win.once('ready-to-show', () => {
     bootLog('[window] ready-to-show');
+    // 穿透是临时交互状态，不跨启动恢复。避免上次退出时处于穿透，
+    // 下次启动因为全局热键冲突而完全点不到窗口。
+    setPassThrough(false, false);
     win.showInactive();
     cursorInside = null;
-    if (ui.passThrough) setPassThrough(true, false);
   });
 
   // 注意：'moved' 只有 macOS 才有，Windows 上得听 'move'
@@ -685,7 +704,16 @@ function applyIgnore(on) {
 
 function setPassThrough(on, broadcast) {
   passThrough = !!on;
+  bootLog('[through] ' + (passThrough ? 'on' : 'off') + ' broadcast=' + !!broadcast);
   applyIgnore(passThrough);
+  if (throughMenuItem) throughMenuItem.checked = passThrough;
+  if (tray) {
+    tray.setToolTip(
+      passThrough
+        ? '生长之树 · 穿透中；点击托盘或按 Ctrl+Alt+L / Ctrl+Alt+Shift+L 恢复'
+        : '生长之树'
+    );
+  }
   if (broadcast && win && !win.isDestroyed()) {
     win.webContents.send('cmd', { type: 'passthrough', value: passThrough });
   }
@@ -864,6 +892,12 @@ ipcMain.handle('win:overlay', (_e, on) => {
   return !!on;
 });
 ipcMain.handle('win:through', (_e, on, silent) => {
+  if (silent) {
+    // 透明区域的动态命中测试只改窗口当前的鼠标接收状态。
+    // 用户主动开启穿透后，不能被下一次鼠标移动意外关掉。
+    if (!passThrough) applyIgnore(!!on);
+    return passThrough || !!on;
+  }
   setPassThrough(on, !silent);
   return passThrough;
 });
@@ -897,16 +931,19 @@ function buildTray() {
   const icon = makeTrayIcon();
   tray = new Tray(icon);
   tray.setToolTip('生长之树');
+  throughMenuItem = {
+    id: 'mouse-through',
+    label: '鼠标穿透（备用恢复 Ctrl+Alt+Shift+L）',
+    type: 'checkbox',
+    checked: passThrough,
+    accelerator: 'Ctrl+Alt+L',
+    click: (item) => setPassThrough(item.checked, true)
+  };
   const menu = Menu.buildFromTemplate([
     { label: '显示 / 隐藏', accelerator: 'Ctrl+Alt+T', click: toggleVisible },
     { label: '插件面板', click: () => win && win.webContents.send('cmd', { type: 'toggle-panel' }) },
     { type: 'separator' },
-    {
-      label: '鼠标穿透',
-      type: 'checkbox',
-      checked: passThrough,
-      click: (item) => setPassThrough(item.checked, true)
-    },
+    throughMenuItem,
     {
       label: '窗口置顶',
       type: 'checkbox',
@@ -925,7 +962,30 @@ function buildTray() {
     }
   ]);
   tray.setContextMenu(menu);
-  tray.on('click', toggleVisible);
+  throughMenuItem = menu.getMenuItemById('mouse-through') || throughMenuItem;
+  tray.on('click', () => {
+    // 穿透状态下左键单击托盘也直接恢复鼠标操作，提供热键之外的可靠出口。
+    if (passThrough) {
+      setPassThrough(false, true);
+      if (win) {
+        win.show();
+        win.focus();
+      }
+      return;
+    }
+    toggleVisible();
+  });
+}
+
+function registerGlobalShortcut(accelerator, callback, label) {
+  try {
+    const ok = globalShortcut.register(accelerator, callback);
+    bootLog('[shortcut] ' + (ok ? 'registered' : 'failed') + ' ' + accelerator + ' · ' + label);
+    return ok;
+  } catch (e) {
+    bootLog('[shortcut] error ' + accelerator + ' · ' + e.message);
+    return false;
+  }
 }
 
 /* ---------------- 生命周期 ---------------- */
@@ -935,6 +995,8 @@ if (!gotLock) {
 } else {
   app.on('second-instance', () => {
     if (win) {
+      // 再次启动程序是一个明确、可靠的恢复操作：先退出穿透，再显示并聚焦。
+      setPassThrough(false, true);
       win.show();
       win.focus();
     }
@@ -948,10 +1010,11 @@ if (!gotLock) {
     startCursorWatch();
     startKeyWatcher();
     buildTray();
-    globalShortcut.register('Ctrl+Alt+T', toggleVisible);
-    globalShortcut.register('Ctrl+Alt+L', () => setPassThrough(!passThrough, true));
-    globalShortcut.register('Ctrl+Alt+P', () => win && win.webContents.send('cmd', { type: 'toggle-panel' }));
-    globalShortcut.register('Ctrl+Alt+G', () => win && win.webContents.send('cmd', { type: 'feed' }));
+    registerGlobalShortcut('Ctrl+Alt+T', toggleVisible, '显示或隐藏');
+    registerGlobalShortcut('Ctrl+Alt+L', () => setPassThrough(!passThrough, true), '切换鼠标穿透');
+    registerGlobalShortcut('Ctrl+Alt+Shift+L', () => setPassThrough(false, true), '强制恢复鼠标');
+    registerGlobalShortcut('Ctrl+Alt+P', () => win && win.webContents.send('cmd', { type: 'toggle-panel' }), '插件面板');
+    registerGlobalShortcut('Ctrl+Alt+G', () => win && win.webContents.send('cmd', { type: 'feed' }), '快捷浇水');
   });
 
   app.on('window-all-closed', () => {

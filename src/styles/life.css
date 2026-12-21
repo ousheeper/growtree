@@ -1,0 +1,391 @@
+/* ==========================================================================
+   GrowTree 2.1 · 生命反应 / 专注生长 / 桌面生态
+   ========================================================================== */
+
+:root {
+  --focus-progress: 0%;
+}
+
+/* 叶片的即时反应只加光与微小滤镜，不改写原来的飘动 keyframe。 */
+.lvg.leaf-near {
+  filter: brightness(1.32) saturate(1.18) drop-shadow(0 0 3px rgba(184, 239, 205, 0.58));
+}
+.lvg.leaf-chime {
+  animation: leafChime 0.62s cubic-bezier(.2, .8, .2, 1) both !important;
+  animation-delay: calc(var(--chime-i, 0) * 24ms) !important;
+}
+@keyframes leafChime {
+  0%, 100% { filter: brightness(1); }
+  38% { filter: brightness(1.55) drop-shadow(0 0 5px rgba(186, 244, 199, 0.82)); }
+}
+#tree.tree-key-pulse .layer-lit {
+  opacity: calc(.62 + var(--key-energy, .3));
+  transition: opacity .12s ease;
+}
+body.tree-resting #tree {
+  filter: saturate(.82) brightness(.88);
+  transition: filter 1.6s ease;
+}
+body.tree-resting .tree-root { animation-duration: 14s; }
+body.tree-resting .motes circle { animation-play-state: paused; opacity: .2; }
+
+/* 输入火花层。 */
+.life-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+}
+.life-mote, .focus-spark, .focus-petal, .life-wake {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #bce9b7;
+  box-shadow: 0 0 7px #91cf9b;
+  animation: lifeMote 1.35s ease-out var(--delay, 0s) forwards;
+}
+.life-wake {
+  width: 8px;
+  height: 8px;
+  background: #f0d9a0;
+  box-shadow: 0 0 18px rgba(240, 217, 160, .78);
+}
+.focus-spark {
+  background: #f2d78f;
+  box-shadow: 0 0 10px rgba(242, 215, 143, .88);
+}
+.focus-petal {
+  width: 7px;
+  height: 3px;
+  border-radius: 80% 10% 80% 10%;
+  background: #eec6b7;
+  box-shadow: 0 0 5px rgba(238, 198, 183, .65);
+}
+@keyframes lifeMote {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+  18% { opacity: .95; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.1); }
+}
+.focus-fallen-leaf {
+  position: absolute;
+  width: 9px;
+  height: 4px;
+  border-radius: 80% 10% 80% 10%;
+  background: #a6bf83;
+  animation: focusLeafFall 1.8s ease-in var(--delay, 0s) forwards;
+}
+@keyframes focusLeafFall {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(0); }
+  12% { opacity: .9; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--drift)), 180px) rotate(280deg); }
+}
+.focus-bloom {
+  width: 22px !important;
+  height: 22px !important;
+  background: radial-gradient(circle, #fff8d4, #e8c778 30%, transparent 68%) !important;
+  box-shadow: 0 0 28px rgba(232, 199, 120, .8) !important;
+}
+
+/* 专注状态直接作用在整棵树上。 */
+body.focusing #tree {
+  filter: brightness(1.08) saturate(1.12) drop-shadow(0 0 9px rgba(235, 208, 135, .42));
+  transition: filter 1.4s ease;
+}
+body.focusing .stage::after {
+  background:
+    radial-gradient(ellipse 48% 32% at 50% 82%, rgba(70, 145, 115, .19), transparent 72%),
+    radial-gradient(ellipse 44% 50% at 50% 42%, rgba(231, 197, 120, .1), transparent 74%),
+    radial-gradient(circle at 64% 27%, rgba(230, 194, 126, .075), transparent 23%);
+}
+body.focus-paused .focus-hud { opacity: .72; }
+body.focus-complete .focus-hud { animation: focusHudDone 2.1s ease both; }
+@keyframes focusHudDone {
+  30% { box-shadow: 0 0 0 1px rgba(243, 215, 151, .5), 0 0 36px rgba(235, 201, 116, .45); }
+}
+
+.focus-hud {
+  position: absolute;
+  right: 14px;
+  top: 112px;
+  transform: translateY(-7px);
+  z-index: 18;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 124px;
+  padding: 7px 12px 7px 7px;
+  border-radius: 999px;
+  color: #f2ead7;
+  background: linear-gradient(180deg, rgba(34, 54, 44, .94), rgba(8, 19, 16, .95));
+  border: 1px solid rgba(228, 198, 133, .3);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .08);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s ease, transform .3s ease;
+}
+.focus-hud.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.focus-hud-ring {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(232, 205, 145, .34);
+}
+.focus-hud-ring i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  background: linear-gradient(0deg, #4e987e, #e6c77e);
+  box-shadow: 0 0 12px rgba(226, 195, 120, .45);
+  transition: height .3s linear;
+}
+.focus-hud-copy { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; }
+.focus-hud-copy small { font-size: 9px; letter-spacing: .8px; color: #a8bbaf; }
+.focus-hud-copy b { font-size: 14px; font-weight: 500; color: #f0d79b; font-variant-numeric: tabular-nums; }
+
+/* 生态访客是独立的按钮层，不参与树的 SVG 重绘。 */
+.ecology-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+.eco-creature {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  padding: 4px;
+  border-radius: 50%;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .4));
+  transition: filter .18s, transform .18s, opacity .45s;
+  animation: ecoFloat var(--fly-d, 5.6s) ease-in-out infinite alternate;
+}
+.eco-creature svg { width: 100%; height: 100%; overflow: visible; }
+.eco-creature:hover { filter: drop-shadow(0 0 9px var(--eco-color)) brightness(1.15); transform: translate(-50%, -50%) scale(1.12); }
+.eco-creature.touched { animation: ecoTouch .9s ease both; pointer-events: none; }
+.eco-creature.leaving { opacity: 0; transform: translate(-50%, -80%) scale(.72); }
+.eco-snail, .eco-frog { animation: ecoCrawl 6s ease-in-out infinite alternate; }
+.eco-bird { width: 46px; height: 42px; animation-duration: 7s; }
+.eco-moth { width: 45px; height: 40px; filter: drop-shadow(0 0 10px rgba(242, 223, 172, .65)); }
+@keyframes ecoFloat {
+  from { transform: translate(-50%, -50%) translate(0, 0) rotate(-2deg); }
+  to { transform: translate(-50%, -50%) translate(var(--fly-x), var(--fly-y)) rotate(4deg); }
+}
+@keyframes ecoCrawl {
+  from { transform: translate(-50%, -50%) translateX(-10px) rotate(-1deg); }
+  to { transform: translate(-50%, -50%) translateX(14px) rotate(2deg); }
+}
+@keyframes ecoTouch {
+  30% { opacity: 1; transform: translate(-50%, -65%) scale(1.28); }
+  100% { opacity: 0; transform: translate(-50%, -110%) scale(.65); }
+}
+
+/* 专注页面。 */
+.focus-page { gap: 12px; }
+.focus-page-head { width: 100%; display: flex; justify-content: space-between; align-items: baseline; }
+.focus-page-head h3 { font-size: 14px; letter-spacing: 3px; font-weight: 500; }
+.focus-page-head span { font-size: 10px; color: var(--gold); }
+.focus-durations { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.focus-durations button {
+  height: 42px;
+  border-radius: 10px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, .025);
+  border: 1px solid rgba(152, 204, 180, .14);
+  font-size: 17px;
+  transition: .18s;
+}
+.focus-durations button small { display: block; font-size: 8px; color: var(--dim); letter-spacing: 1px; }
+.focus-durations button.on { color: #f0d69c; border-color: rgba(230, 200, 133, .4); background: rgba(230, 200, 133, .085); }
+.focus-durations button:disabled { opacity: .55; }
+.pomo .focus-ring {
+  background: conic-gradient(#d9bd7c var(--deg, 0deg), rgba(255, 255, 255, .07) 0);
+  box-shadow: 0 0 42px rgba(98, 165, 137, .18), inset 0 0 30px rgba(0, 0, 0, .45);
+  transition: background .25s linear;
+}
+.pomo .focus-ring::before {
+  background: radial-gradient(circle at 50% 30%, rgba(26, 50, 40, .97), rgba(7, 17, 15, 1));
+  border-color: rgba(177, 214, 192, .18);
+}
+.focus-orbit { position: absolute; border-radius: 50%; border: 1px solid rgba(193, 224, 204, .13); pointer-events: none; }
+.focus-orbit.o1 { inset: 18px; }
+.focus-orbit.o2 { inset: 31px; border-style: dashed; animation: orbitSpin 22s linear infinite; }
+@keyframes orbitSpin { to { transform: rotate(360deg); } }
+.focus-reward { font-size: 10.5px; color: #d9c58d; text-align: center; }
+.focus-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .025);
+  border: 1px solid rgba(151, 207, 183, .12);
+}
+.focus-stats span { padding: 8px 4px; text-align: center; font-size: 9px; color: var(--dim); }
+.focus-stats span + span { border-left: 1px solid rgba(151, 207, 183, .1); }
+.focus-stats b { display: block; font-size: 15px; color: var(--ink); font-weight: 400; }
+
+/* 生态手记页面。 */
+.eco-journal { display: flex; flex-direction: column; gap: 10px; }
+.eco-journal-head { display: flex; justify-content: space-between; align-items: flex-end; }
+.eco-journal-head small { font-size: 9px; letter-spacing: 3px; color: var(--dim); }
+.eco-journal-head h3 { margin-top: 2px; font-size: 17px; letter-spacing: 3px; font-weight: 400; }
+.eco-journal-head > span { color: var(--dim); font-size: 11px; }
+.eco-journal-head > span b { font-size: 20px; color: var(--gold); font-weight: 300; }
+.eco-enable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 11px;
+  border-radius: 11px;
+  background: rgba(238, 247, 241, .03);
+  border: 1px solid rgba(153, 203, 180, .13);
+}
+.eco-enable > span:first-child { display: flex; flex-direction: column; gap: 3px; }
+.eco-enable b { font-size: 12px; font-weight: 500; }
+.eco-enable small { font-size: 9.5px; color: var(--dim); line-height: 1.5; }
+.eco-totals { display: flex; gap: 6px; }
+.eco-totals span { padding: 4px 8px; border-radius: 999px; color: var(--dim); background: rgba(255, 255, 255, .03); font-size: 9.5px; }
+.eco-totals b { color: var(--muted); font-weight: 500; }
+.eco-species { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.eco-species-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 55px;
+  padding: 8px;
+  border-radius: 10px;
+  text-align: left;
+  color: var(--dim);
+  background: rgba(255, 255, 255, .025);
+  border: 1px solid rgba(151, 207, 183, .1);
+}
+.eco-species-card > i { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--c), transparent 60%); background: color-mix(in srgb, var(--c), transparent 88%); }
+.eco-species-card > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.eco-species-card b { font-size: 11px; font-weight: 500; color: var(--dim); }
+.eco-species-card small { font-size: 8.5px; line-height: 1.4; color: #5f7469; }
+.eco-species-card.seen { background: color-mix(in srgb, var(--c), rgba(8, 19, 16, .95) 91%); border-color: color-mix(in srgb, var(--c), transparent 78%); }
+.eco-species-card.seen b { color: var(--ink); }
+.eco-species-card.seen > i { box-shadow: inset 0 0 12px color-mix(in srgb, var(--c), transparent 55%), 0 0 8px color-mix(in srgb, var(--c), transparent 78%); }
+.eco-species-card em { position: absolute; right: 5px; top: 5px; font-size: 7.5px; font-style: normal; color: var(--c); }
+.eco-journal-note { padding: 9px 10px; border-radius: 9px; color: var(--dim); font-size: 9.5px; line-height: 1.7; border-left: 2px solid rgba(132, 192, 164, .35); background: rgba(255, 255, 255, .018); }
+.jr-item[data-k='eco'] { border-left-color: #9bd1a6; color: #b7d6b4; }
+.jr-item[data-k='bond'] { border-left-color: #e4bd92; color: #dbc6ad; }
+
+/* 树语气泡。 */
+.bond-speech {
+  position: absolute;
+  left: 18px;
+  top: 122px;
+  z-index: 19;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  max-width: 270px;
+  padding: 9px 12px 10px;
+  border-radius: 4px 14px 14px 14px;
+  color: #e9f0e9;
+  text-align: left;
+  background: linear-gradient(155deg, rgba(27, 47, 40, .97), rgba(8, 19, 16, .97));
+  border: 1px solid rgba(173, 218, 195, .23);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .06);
+  opacity: 0;
+  transform: translateY(-8px) scale(.96);
+  transform-origin: 0 0;
+  pointer-events: none;
+  transition: opacity .24s ease, transform .24s ease;
+}
+.bond-speech::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: rgba(8, 19, 16, .97);
+  border-right: 1px solid rgba(173, 218, 195, .2);
+  border-bottom: 1px solid rgba(173, 218, 195, .2);
+  transform: rotate(45deg);
+}
+.bond-speech.show { opacity: 1; transform: none; pointer-events: auto; }
+.bond-speech small { color: #9fcdb5; font-size: 9px; letter-spacing: 1px; }
+.bond-speech span { font-size: 11px; line-height: 1.65; color: #e5eee8; }
+.bond-speech.lively { border-color: rgba(231, 190, 128, .34); }
+.bond-speech.lively small { color: #e8c687; }
+.bond-speech.proud { border-color: rgba(215, 161, 165, .3); }
+.bond-speech.proud small { color: #dfa9a9; }
+
+/* 羁绊页面。 */
+.bond-page { display: flex; flex-direction: column; gap: 10px; }
+.bond-hero {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px;
+  border-radius: 14px;
+  background: radial-gradient(84% 120% at 0 0, rgba(108, 168, 140, .14), transparent 68%), rgba(255, 255, 255, .025);
+  border: 1px solid rgba(157, 207, 184, .14);
+}
+.bond-orb { position: relative; width: 50px; height: 50px; flex: none; border-radius: 50%; background: radial-gradient(circle, rgba(144, 202, 168, .35), rgba(17, 48, 38, .15) 56%, transparent 70%); }
+.bond-orb::before, .bond-orb::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; border: 1px solid rgba(151, 216, 182, .42); transform: rotate(-24deg) scaleX(.55); }
+.bond-orb::after { inset: 12px; transform: rotate(42deg) scaleX(.62); border-color: rgba(226, 195, 126, .44); }
+.bond-orb i { position: absolute; left: 23px; top: 4px; width: 2px; height: 42px; border-radius: 2px; background: linear-gradient(#d9bd7c, #78b798); transform: rotate(18deg); }
+.bond-orb[data-p='lively'] { filter: hue-rotate(-12deg) brightness(1.12); }
+.bond-orb[data-p='proud'] { filter: hue-rotate(38deg); }
+.bond-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bond-title small { font-size: 8px; letter-spacing: 2px; color: var(--dim); }
+.bond-title h3 { font-size: 18px; letter-spacing: 2px; font-weight: 400; }
+.bond-title span { color: #d9c184; font-size: 10px; }
+.bond-call { padding: 6px 9px; border-radius: 999px; color: #d8e7de; border: 1px solid rgba(156, 208, 184, .2); background: rgba(255, 255, 255, .03); font-size: 10px; }
+.bond-call:hover { border-color: rgba(227, 193, 125, .38); color: #f2dbab; }
+.bond-level-card { padding: 10px; border-radius: 11px; background: rgba(255, 255, 255, .025); border: 1px solid rgba(151, 207, 183, .12); }
+.bond-level-head { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+.bond-level-head b { color: var(--gold); font-weight: 500; }
+.bond-bar { height: 5px; margin: 8px 0 6px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .07); }
+.bond-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4d987d, #9bd1ac 62%, #e1c079); box-shadow: 0 0 10px rgba(129, 194, 161, .38); }
+.bond-level-card > small { color: var(--dim); font-size: 9px; }
+.bond-name-row { display: flex; gap: 6px; }
+.bond-name-row input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 9px; color: var(--ink); background: rgba(255, 255, 255, .03); border: 1px solid rgba(151, 207, 183, .14); outline: none; font: inherit; }
+.bond-name-row input:focus { border-color: rgba(172, 221, 197, .38); }
+.bond-name-row button { width: 58px; border-radius: 9px; color: #18251f; background: linear-gradient(#e7cb93, #cba76d); font-size: 10px; }
+.bond-personality { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.bond-personality button { min-height: 52px; padding: 7px; border-radius: 9px; text-align: left; background: rgba(255, 255, 255, .025); border: 1px solid rgba(151, 207, 183, .1); }
+.bond-personality button b { display: block; color: var(--muted); font-size: 11px; font-weight: 500; }
+.bond-personality button small { display: block; margin-top: 3px; color: var(--dim); font-size: 8px; line-height: 1.35; }
+.bond-personality button.on { background: rgba(121, 187, 157, .09); border-color: rgba(157, 218, 188, .3); }
+.bond-personality button.on b { color: #dcebe2; }
+.bond-unlocks { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.bond-unlocks > div { display: flex; gap: 7px; padding: 8px; border-radius: 9px; background: rgba(255, 255, 255, .018); border: 1px solid rgba(151, 207, 183, .07); opacity: .48; }
+.bond-unlocks > div.unlocked { opacity: 1; background: rgba(118, 180, 151, .045); border-color: rgba(151, 207, 183, .13); }
+.bond-unlocks > div > b { width: 21px; height: 21px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .05); color: var(--gold); font-size: 9px; font-weight: 500; }
+.bond-unlocks span { display: flex; flex-direction: column; gap: 2px; }
+.bond-unlocks strong { color: var(--muted); font-size: 9.5px; font-weight: 500; }
+.bond-unlocks small { color: var(--dim); font-size: 8px; line-height: 1.4; }
+.tree-hollow { padding: 10px; border-radius: 11px; background: rgba(255, 255, 255, .02); border: 1px solid rgba(151, 207, 183, .1); }
+.tree-hollow-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.tree-hollow-head h4 { font-size: 12px; letter-spacing: 2px; font-weight: 500; }
+.tree-hollow-head span { color: var(--dim); font-size: 8.5px; }
+.tree-hollow-list { display: flex; flex-direction: column; gap: 1px; margin-top: 7px; }
+.tree-hollow-list > div { display: flex; gap: 7px; padding: 6px 0; border-top: 1px solid rgba(151, 207, 183, .065); }
+.tree-hollow-list > div > i { width: 19px; height: 19px; flex: none; display: grid; place-items: center; border-radius: 50%; color: #b6d2c1; background: rgba(135, 192, 163, .08); font-size: 8px; font-style: normal; }
+.tree-hollow-list > div > span { flex: 1; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.tree-hollow-list b { color: var(--muted); font-size: 9.5px; font-weight: 400; line-height: 1.55; }
+.tree-hollow-list small { flex: none; color: var(--dim); font-size: 8px; }
+.tree-hollow-list > p { padding: 10px 0 4px; color: var(--dim); font-size: 9.5px; text-align: center; }
+.bond-note { padding: 8px 9px; border-radius: 8px; color: var(--dim); font-size: 8.5px; line-height: 1.6; background: rgba(255, 255, 255, .015); border-left: 2px solid rgba(227, 193, 125, .26); }
+
+@media (prefers-reduced-motion: reduce) {
+  .eco-creature, .focus-orbit, .lvg.leaf-chime, .life-mote, .focus-spark, .focus-petal, .focus-fallen-leaf { animation: none !important; }
+}

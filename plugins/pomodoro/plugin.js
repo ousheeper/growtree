@@ -1,10 +1,9 @@
 /**
- * 插件：专注钟（25 分钟）—— 完成时额外灌溉这棵树
+ * 插件：专注生长
+ * 计时与跨页状态由 Focus 维护，本页只负责选择和操作。
  */
 (function () {
   'use strict';
-
-  const MIN = 25 * 60 * 1000;
 
   function mmss(ms) {
     ms = Math.max(0, ms);
@@ -17,99 +16,93 @@
     id: 'pomodoro',
     name: '专注',
     icon: '◷',
-    desc: '番茄钟，完成后自动灌溉',
+    desc: '进入整棵树的专注生长状态',
     mount(root, ctx) {
-      const p = ctx.state.pomo || (ctx.state.pomo = { running: false, endsAt: 0, remain: MIN, total: MIN, done: 0 });
+      const F = window.Focus;
+      F.ensure(window.__app);
+      const f = F.state();
+      const selected = f.running ? Math.round(f.total / 60000) : Math.round((f.total || 25 * 60000) / 60000);
 
       root.innerHTML = `
-        <div class="pomo">
-          <h3>专 注</h3>
-          <div class="ring" id="pRing">
+        <div class="pomo focus-page">
+          <div class="focus-page-head"><h3>专 注 生 长</h3><span id="focusStreak">连续 ${f.streak || 0} 轮</span></div>
+          <div class="focus-durations" id="focusDurations">
+            ${F.DURATIONS.map((m) => `<button data-min="${m}" class="${m === selected ? 'on' : ''}">${m}<small>分钟</small></button>`).join('')}
+          </div>
+          <div class="ring focus-ring" id="pRing">
+            <span class="focus-orbit o1"></span><span class="focus-orbit o2"></span>
             <div class="time" id="pTime">25:00</div>
-            <div class="lbl" id="pLbl">待 机</div>
+            <div class="lbl" id="pLbl">等 待 播 种</div>
           </div>
           <div class="pomo-ctrls">
-            <button class="btn primary" id="pStart">开始</button>
-            <button class="btn ghost" id="pReset">重置</button>
+            <button class="btn primary" id="pStart">开始专注</button>
+            <button class="btn ghost" id="pAbort">收起</button>
           </div>
-          <div class="pomo-tip">专注结束时，这棵树会额外长 60 点。<br>已完成 ${p.done} 轮</div>
+          <div class="focus-reward" id="focusReward">完成后结出专注果 · 生长 +${selected * 4}</div>
+          <div class="focus-stats">
+            <span><b>${f.completed || 0}</b>成熟</span>
+            <span><b>${f.abandoned || 0}</b>收起</span>
+            <span><b>${f.streak || 0}</b>连续</span>
+          </div>
+          <div class="pomo-tip">专注时树冠会逐分钟亮起，结束时吸引月蛾。<br>切换页面不会中断计时。</div>
         </div>`;
 
       const ring = root.querySelector('#pRing');
       const timeEl = root.querySelector('#pTime');
       const lbl = root.querySelector('#pLbl');
       const btn = root.querySelector('#pStart');
-      const tip = root.querySelector('.pomo-tip');
-
-      let timer = null;
-
-      function left() {
-        return p.running ? Math.max(0, p.endsAt - Date.now()) : p.remain;
-      }
+      const abort = root.querySelector('#pAbort');
+      const reward = root.querySelector('#focusReward');
+      const streak = root.querySelector('#focusStreak');
+      let chosen = selected;
 
       function paint() {
-        const ms = left();
-        const ratio = 1 - ms / p.total;
-        ring.style.setProperty('--deg', (ratio * 360).toFixed(1) + 'deg');
-        timeEl.textContent = mmss(ms);
-        lbl.textContent = p.running ? '专 注 中' : ms === p.total ? '待 机' : '已 暂 停';
-        btn.textContent = p.running ? '暂停' : '开始';
+        const snap = F.snapshot();
+        ring.style.setProperty('--deg', (snap.progress * 360).toFixed(1) + 'deg');
+        timeEl.textContent = mmss(snap.remain);
+        lbl.textContent = snap.running ? '树 冠 正 在 发 光' : snap.remain < snap.total ? '已 暂 停' : '等 待 播 种';
+        btn.textContent = snap.running ? '暂停' : snap.remain < snap.total ? '继续专注' : '开始专注';
+        abort.disabled = !snap.running && snap.remain === snap.total;
+        streak.textContent = `连续 ${snap.streak || 0} 轮`;
+        root.querySelectorAll('#focusDurations button').forEach((b) => {
+          b.classList.toggle('on', Number(b.dataset.min) === Math.round(snap.total / 60000));
+          b.disabled = snap.running;
+        });
+        reward.textContent = `完成后结出专注果 · 生长 +${Math.round(snap.total / 60000) * 4}`;
       }
 
-      function finish() {
-        p.running = false;
-        p.remain = p.total;
-        p.endsAt = 0;
-        p.done = (p.done || 0) + 1;
-        ctx.patch(() => {});
-        ctx.addXp(60, 'focus');
-        ctx.log(`完成第 ${p.done} 轮专注，把攒下的注意力全浇进了树里。`, 'feed');
-        ctx.toast('专注完成 · 额外生长 60 点');
-        tip.innerHTML = `专注结束时，这棵树会额外长 60 点。<br>已完成 ${p.done} 轮`;
+      root.querySelector('#focusDurations').onclick = (e) => {
+        const b = e.target.closest('button[data-min]');
+        if (!b || F.state().running) return;
+        chosen = Number(b.dataset.min);
+        F.select(chosen);
         paint();
-      }
-
-      function loop() {
-        if (p.running && Date.now() >= p.endsAt) {
-          finish();
-          return;
-        }
-        paint();
-      }
+      };
 
       btn.onclick = () => {
-        if (p.running) {
-          p.remain = left();
-          p.running = false;
-        } else {
-          if (p.remain <= 1000) p.remain = p.total;
-          p.endsAt = Date.now() + p.remain;
-          p.running = true;
-        }
-        ctx.patch(() => {});
+        const snap = F.snapshot();
+        if (snap.running) F.pause();
+        else if (snap.remain < snap.total) F.resume();
+        else F.start(chosen);
         paint();
       };
 
-      root.querySelector('#pReset').onclick = () => {
-        p.running = false;
-        p.remain = p.total;
-        p.endsAt = 0;
-        ctx.patch(() => {});
+      abort.onclick = async () => {
+        const snap = F.snapshot();
+        if (!snap.running && snap.remain === snap.total) return;
+        const ok = await ctx.ask({ title: '收起这次专注？', text: '还没成熟的专注果会落下，但树枝不会受伤。', ok: '收起' });
+        if (!ok) return;
+        F.cancel();
         paint();
       };
 
-      // 重新进入面板时补算离线进度
-      if (p.running && Date.now() >= p.endsAt) finish();
+      const offs = [
+        ctx.on('focus-tick', paint),
+        ctx.on('focus-complete', paint),
+        ctx.on('focus-cancel', paint)
+      ];
       paint();
-      timer = setInterval(loop, 500);
-
-      return {
-        destroy() {
-          clearInterval(timer);
-          if (p.running) p.remain = left();
-          ctx.patch(() => {});
-        }
-      };
+      return { destroy() { offs.forEach((off) => off && off()); } };
     }
   });
 })();

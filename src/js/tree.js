@@ -15,36 +15,36 @@
   const PALETTES = {
     cthulhu: {
       name: '克苏鲁',
-      barkA: '#574a40',
-      barkB: '#c8bcaa',
-      barkC: '#f0e8da',
-      leaf: ['#255043', '#357055', '#1d3f36', '#3f7d5e'],
-      flower: ['#ff9dc4', '#c79bff', '#f4d9ff', '#a98bff'],
-      fruit: ['#7b3fb0', '#9d5ad0', '#4d2a74'],
-      shroom: ['#e8ded1', '#cbb9a6'],
-      crystal: ['#8fe6ff', '#b5a6ff'],
-      heart: '#f3d08a',
-      glow: '#9b6bff'
+      barkA: '#1d2a24',
+      barkB: '#71604a',
+      barkC: '#b9a174',
+      leaf: ['#174b43', '#34715a', '#103b36', '#4f8765'],
+      flower: ['#ee9a9c', '#d6b1d8', '#f9e7df', '#9b91cf'],
+      fruit: ['#7b416f', '#a65d8a', '#512b52'],
+      shroom: ['#eadfca', '#cbb99b'],
+      crystal: ['#7cd6d0', '#91a6df'],
+      heart: '#f1ce82',
+      glow: '#78ba9e'
     },
     sakura: {
       name: '绯樱',
-      barkA: '#6b5a4c',
-      barkB: '#ddcfbe',
-      barkC: '#f7ece0',
-      leaf: ['#4c8059', '#67a878', '#3c6a49'],
-      flower: ['#ffc2d6', '#ff8fb3', '#fff0f6', '#ffb3c9'],
-      fruit: ['#ff6f91', '#ff9db1', '#d94f74'],
-      shroom: ['#f7ead9', '#e2cdb8'],
-      crystal: ['#bfe6ff', '#e6d9ff'],
+      barkA: '#3d3936',
+      barkB: '#9d8e7f',
+      barkC: '#e0cfbc',
+      leaf: ['#356b52', '#5a9570', '#285646'],
+      flower: ['#f3aaa8', '#ed7f90', '#fff0e8', '#f5b49f'],
+      fruit: ['#d96176', '#ee8b96', '#ad425d'],
+      shroom: ['#f3e6d2', '#d9c2a6'],
+      crystal: ['#a8d9df', '#d8c5e8'],
       heart: '#ffe6a8',
       glow: '#ff9ec4'
     },
     ember: {
       name: '余烬',
-      barkA: '#4d382c',
-      barkB: '#cfb191',
-      barkC: '#f2d9b8',
-      leaf: ['#6d3a26', '#9c5a2f', '#4a2a1e'],
+      barkA: '#3b3028',
+      barkB: '#9f8466',
+      barkC: '#dcc29b',
+      leaf: ['#5d442d', '#8f6738', '#423326', '#a9743d'],
       flower: ['#ffb46b', '#ff7a3d', '#ffd9a0', '#e85f2a'],
       fruit: ['#ff7a3d', '#e0552a', '#b8401f'],
       shroom: ['#efdcb8', '#d8bd91'],
@@ -54,10 +54,10 @@
     },
     void: {
       name: '虚空',
-      barkA: '#332e46',
-      barkB: '#b9b2d6',
-      barkC: '#e6e1f7',
-      leaf: ['#33295a', '#4b3f85', '#241d42'],
+      barkA: '#292d3e',
+      barkB: '#85869f',
+      barkC: '#d1cee1',
+      leaf: ['#34335c', '#51518b', '#242540', '#69669e'],
       flower: ['#b58cff', '#7fe0ff', '#ff9dc4', '#d0b8ff'],
       fruit: ['#7c5bff', '#9d7bff', '#4b3fa8'],
       shroom: ['#cfc9e8', '#b3a9d6'],
@@ -101,7 +101,14 @@
 
   /* ---------------- 构件 ---------------- */
   function leaf(x, y, rot, sc, color, op) {
-    return `<path class="leaf" d="M0 0 C3.2 -4.3,8.4 -4.7,11 0 C8.4 4.7,3.2 4.3,0 0Z" fill="${color}"${op ? ` opacity="${op}"` : ''} transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(rot)}) scale(${sc.toFixed(2)})"/>`;
+    // 每片叶子由主叶面、偏暗的叶背和一条极淡的叶脉叠成。
+    // 仍然只有一个坐标变换，所以原有飘动动画和生长动画不受影响。
+    return `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(rot)}) scale(${sc.toFixed(2)})"${op ? ` opacity="${op}"` : ''}>
+      <path d="M0 0 C3.4 -5.3,8.6 -5.2,11.8 0 C8.5 5.1,3.2 4.7,0 0Z" fill="#071b17" opacity=".24" transform="translate(.7 .9)"/>
+      <path class="leaf" d="M0 0 C3.1 -4.8,8.8 -5.1,12 0 C8.6 4.8,3.2 4.4,0 0Z" fill="${color}"/>
+      <path d="M2.5 -.2 C5.2 -1.5,8.1 -1.3,10.6 -.1 C7.7 .9,5.1 .8,2.5 -.2Z" fill="#d8f2d7" opacity=".12"/>
+      <path class="leaf-vein" d="M1.3 0 Q5.4 -1.1 10.6 -.1" fill="none" stroke="#ecf9e9" stroke-width=".42" stroke-linecap="round" opacity=".2"/>
+    </g>`;
   }
 
   function bloom(x, y, sc, c1, c2, heart) {
@@ -301,6 +308,8 @@
         depth: d,
         x,
         y,
+        mx,
+        my,
         ex,
         ey,
         path
@@ -537,59 +546,115 @@
     const lightDir = -Math.PI / 2 + sunTilt;
     const lx = Math.cos(lightDir) * 1.5;
     const ly = Math.sin(lightDir) * 1.5;
+    const barkMaskPaths = branches
+      .filter((b) => b.depth <= 4 && b.w >= 2.4)
+      .map((b) => `<path d="${b.d}" stroke-width="${b.w.toFixed(2)}"/>`)
+      .join('');
+    const barkSeed = 7 + (hash32(params.seed + '|bark-noiseseed') % 241);
 
     const out = [];
     out.push(`<defs>
       <linearGradient id="gt-bark" x1="0" y1="1" x2="0.15" y2="0">
         <stop offset="0" stop-color="${pal.barkA}"/>
-        <stop offset="0.38" stop-color="${pal.barkB}"/>
-        <stop offset="1" stop-color="${pal.barkC}"/>
+        <stop offset="0.26" stop-color="${pal.barkB}"/>
+        <stop offset="0.7" stop-color="${pal.barkC}"/>
+        <stop offset="1" stop-color="${pal.barkB}"/>
       </linearGradient>
       <radialGradient id="gt-ground">
-        <stop offset="0" stop-color="#000" stop-opacity=".55"/>
+        <stop offset="0" stop-color="#000" stop-opacity=".66"/>
+        <stop offset=".52" stop-color="#000" stop-opacity=".28"/>
         <stop offset="1" stop-color="#000" stop-opacity="0"/>
       </radialGradient>
       <radialGradient id="gt-sun">
-        <stop offset="0" stop-color="#ffe3a8" stop-opacity=".16"/>
-        <stop offset=".38" stop-color="#ffd48a" stop-opacity=".07"/>
+        <stop offset="0" stop-color="#ffe3a8" stop-opacity=".13"/>
+        <stop offset=".38" stop-color="#ffd48a" stop-opacity=".055"/>
         <stop offset="1" stop-color="#ffc879" stop-opacity="0"/>
       </radialGradient>
-      <linearGradient id="gt-pot" x1="0" y1="0" x2="0.3" y2="1">
-        <stop offset="0" stop-color="#6b503b"/>
-        <stop offset="0.45" stop-color="#3c2a22"/>
-        <stop offset="1" stop-color="#170f1c"/>
+      <radialGradient id="gt-halo">
+        <stop offset=".58" stop-color="#a6dbc3" stop-opacity="0"/>
+        <stop offset=".76" stop-color="#8cc8ae" stop-opacity=".035"/>
+        <stop offset=".86" stop-color="#d8c58f" stop-opacity=".11"/>
+        <stop offset=".91" stop-color="#7dbfa5" stop-opacity=".035"/>
+        <stop offset="1" stop-color="#7dbfa5" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="gt-pot" x1="0.08" y1="0" x2="0.92" y2="1">
+        <stop offset="0" stop-color="#52776b"/>
+        <stop offset=".28" stop-color="#31564d"/>
+        <stop offset=".68" stop-color="#173a33"/>
+        <stop offset="1" stop-color="#071d19"/>
       </linearGradient>
+      <linearGradient id="gt-pot-rim" x1="0" y1="0" x2="1" y2=".8">
+        <stop offset="0" stop-color="#8eb0a0"/>
+        <stop offset=".38" stop-color="#486f61"/>
+        <stop offset=".72" stop-color="#254b41"/>
+        <stop offset="1" stop-color="#6d8f7e"/>
+      </linearGradient>
+      <radialGradient id="gt-soil" cx="48%" cy="38%" r="68%">
+        <stop offset="0" stop-color="#5f5c43"/>
+        <stop offset=".64" stop-color="#302f26"/>
+        <stop offset="1" stop-color="#131a16"/>
+      </radialGradient>
+      <linearGradient id="gt-moss" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#91b778"/>
+        <stop offset=".55" stop-color="#567f58"/>
+        <stop offset="1" stop-color="#2e5141"/>
+      </linearGradient>
+      <filter id="gt-bark-grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".19 .018" numOctaves="3" seed="${barkSeed}" result="noise"/>
+        <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.035  0 0 0 0 0.070  0 0 0 0 0.052  0 0 0 .72 0"/>
+      </filter>
+      <mask id="gt-bark-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+        <g fill="none" stroke="#fff" stroke-linecap="round">${barkMaskPaths}</g>
+      </mask>
     </defs>`);
 
     if (params.sun) {
       out.push(`<circle cx="${r1(params.sun.x)}" cy="${r1(params.sun.y)}" r="250" fill="url(#gt-sun)"/>`);
     }
 
-    // 地面
-    out.push(`<ellipse cx="${bx}" cy="${GROUND + 48}" rx="126" ry="26" fill="url(#gt-ground)"/>`);
-    for (let i = 0; i < 12; i++) {
-      const t = i / 11;
-      out.push(`<ellipse cx="${r1(bx + Math.sin(sunTilt) * 34)}" cy="${GROUND + 14}" rx="${30 + t * 86}" ry="${10 + t * 30}" fill="${pal.glow}" opacity="0.026"/>`);
-    }
+    const haloY = Math.max(minY + 74, (minY + GROUND) * 0.5 - 18);
+    const haloR = Math.min(166, Math.max(108, (GROUND - haloY) * 0.92));
 
     out.push(`<g class="tree-frame" transform="${frame}">`);
-    // 石盆
+
+    // 月轮只画一圈很淡的光，不铺底，所以仍然适合透明桌面。
+    out.push(`<g class="moon-halo" transform="translate(${bx} ${r1(haloY)})" opacity=".74">
+      <circle r="${r1(haloR)}" fill="url(#gt-halo)"/>
+      <circle r="${r1(haloR * 0.78)}" fill="none" stroke="#cde6d7" stroke-opacity=".075" stroke-width=".75"/>
+      <path d="M${r1(-haloR * 1.08)} 18 C${r1(-haloR * 0.36)} ${r1(-haloR * 1.05)}, ${r1(haloR * 0.42)} ${r1(haloR * .94)}, ${r1(haloR * 1.07)} -22"
+            fill="none" stroke="#e3c17d" stroke-opacity=".14" stroke-width=".7" stroke-dasharray="1 7" stroke-linecap="round"/>
+      <circle cx="${r1(-haloR * .74)}" cy="${r1(-haloR * .48)}" r="1.8" fill="#f0d7a2" opacity=".58"/>
+      <circle cx="${r1(haloR * .78)}" cy="${r1(-haloR * .31)}" r="1.2" fill="#bfe1d0" opacity=".46"/>
+      <circle cx="${r1(haloR * .58)}" cy="${r1(-haloR * .76)}" r=".9" fill="#edf4e8" opacity=".4"/>
+    </g>`);
+
+    // 地面与台座投影
+    out.push(`<g class="ground-mist">
+      <ellipse cx="${bx}" cy="${GROUND + 46}" rx="132" ry="29" fill="url(#gt-ground)"/>
+      <ellipse cx="${bx}" cy="${GROUND + 28}" rx="108" ry="21" fill="#061411" opacity=".55"/>
+      <ellipse cx="${r1(bx + 8)}" cy="${GROUND + 40}" rx="158" ry="31" fill="${pal.glow}" opacity=".035"/>
+    </g>`);
+
+    // 青釉石盆，外壁用一圈压边和不对称釉光表现体积。
     const potTop = GROUND + 8;
-    let runes = '';
-    for (let i = -3; i <= 3; i++) {
-      const rx = bx + i * 15;
-      runes += `<path d="M${rx} ${potTop + 3} l3 6 l-6 0 z" fill="${pal.heart}" opacity=".34"/>`;
-    }
     const potK = stage.key === 'seed' ? 0.52 : stage.key === 'sprout' ? 0.68 : stage.key === 'sapling' ? 0.86 : 1;
     out.push(`<g class="pot" transform="translate(${bx} ${potTop}) scale(${potK}) translate(${-bx} ${-potTop})">
-      <ellipse cx="${bx}" cy="${potTop + 18}" rx="72" ry="18" fill="#08060d" opacity=".8"/>
-      <path d="M${bx - 58} ${potTop} C ${bx - 47} ${potTop + 68}, ${bx + 47} ${potTop + 68}, ${bx + 58} ${potTop} Z"
-            fill="url(#gt-pot)" stroke="rgba(0,0,0,.5)" stroke-width="1.2"/>
-      <path d="M${bx - 47} ${potTop + 10} C ${bx - 38} ${potTop + 50}, ${bx + 38} ${potTop + 50}, ${bx + 47} ${potTop + 10}"
-            fill="none" stroke="rgba(255,235,200,.14)" stroke-width="1"/>
-      <ellipse cx="${bx}" cy="${potTop}" rx="58" ry="13" fill="#241a2c" stroke="rgba(230,198,132,.32)" stroke-width="1.2"/>
-      <ellipse cx="${bx}" cy="${potTop - 1}" rx="50" ry="9.8" fill="#120d18"/>
-      ${runes}
+      <ellipse cx="${bx}" cy="${potTop + 27}" rx="74" ry="17" fill="#020b09" opacity=".74"/>
+      <path d="M${bx - 42} ${potTop + 49} Q${bx} ${potTop + 62} ${bx + 42} ${potTop + 49} L${bx + 37} ${potTop + 59} Q${bx} ${potTop + 66} ${bx - 37} ${potTop + 59}Z"
+            fill="#102e28" stroke="#547b6b" stroke-opacity=".36" stroke-width="1"/>
+      <path d="M${bx - 61} ${potTop + 2} C${bx - 54} ${potTop + 40}, ${bx - 39} ${potTop + 58}, ${bx - 20} ${potTop + 62}
+               Q${bx} ${potTop + 68} ${bx + 20} ${potTop + 62} C${bx + 39} ${potTop + 58}, ${bx + 54} ${potTop + 40}, ${bx + 61} ${potTop + 2}Z"
+            fill="url(#gt-pot)" stroke="#061713" stroke-width="1.5"/>
+      <path class="pot-glaze" d="M${bx - 52} ${potTop + 12} C${bx - 44} ${potTop + 41}, ${bx - 32} ${potTop + 52}, ${bx - 16} ${potTop + 56}"
+            fill="none" stroke="#c9e1d2" stroke-opacity=".24" stroke-width="3.2" stroke-linecap="round"/>
+      <path class="pot-glaze" d="M${bx + 47} ${potTop + 27} Q${bx + 39} ${potTop + 48} ${bx + 22} ${potTop + 58}"
+            fill="none" stroke="#020e0c" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/>
+      <path d="M${bx - 58} ${potTop + 5} Q${bx} ${potTop + 24} ${bx + 58} ${potTop + 5}" fill="none" stroke="#d9b77d" stroke-opacity=".34" stroke-width=".9"/>
+      <path d="M${bx - 2} ${potTop + 38} q-9 -6 -12 1 q7 8 12 0 q5 8 13 0 q-4 -7 -13 -1Z" fill="none" stroke="#d8b980" stroke-opacity=".3" stroke-width="1" stroke-linejoin="round"/>
+      <ellipse cx="${bx}" cy="${potTop}" rx="62" ry="14.5" fill="url(#gt-pot-rim)" stroke="#d9bd89" stroke-opacity=".44" stroke-width="1.2"/>
+      <ellipse cx="${bx}" cy="${potTop - 1.6}" rx="54.5" ry="10.8" fill="url(#gt-soil)" stroke="#a1b397" stroke-opacity=".17" stroke-width=".8"/>
+      <path class="moss-tuft" d="M${bx - 45} ${potTop - 3} q8 -9 17 -2 q8 -9 18 -2 q7 -8 15 -1 q8 -7 16 2 q5 3 -1 6 q-32 7 -63 1 q-6 -2 -2 -4Z" fill="url(#gt-moss)" opacity=".69"/>
+      <g fill="#d0c3a2" opacity=".44"><ellipse cx="${bx - 32}" cy="${potTop + 1}" rx="4.2" ry="2.2"/><ellipse cx="${bx + 28}" cy="${potTop + 3}" rx="3.4" ry="1.8"/><ellipse cx="${bx + 6}" cy="${potTop + 4}" rx="2.3" ry="1.2"/></g>
     </g>`);
 
     out.push(`<g class="tree-root">`);
@@ -597,7 +662,7 @@
     // 背层叶（在枝干之后面）
     out.push(`<g class="leaves back">`);
     for (const l of backPicked) {
-      out.push(`<g class="lvg still">${leaf(l.x, l.y, l.rot, l.sc, l.c, l.op)}</g>`);
+      out.push(`<g class="lvg still" data-lx="${r1(l.x)}" data-ly="${r1(l.y)}">${leaf(l.x, l.y, l.rot, l.sc, l.c, l.op)}</g>`);
     }
     out.push(`</g>`);
 
@@ -616,18 +681,96 @@
     for (const b of branches) {
       const cls = b.depth <= 5 ? 'br draw' : 'br';
       const stroke = b.depth >= 3 ? pal.barkB : 'url(#gt-bark)';
-      const op = b.depth >= 3 ? 0.78 : 0.7 + b.depth * 0.03;
+      const op = b.depth >= 3 ? 0.8 : 0.84 + b.depth * 0.018;
       out.push(
         `<path class="${cls}" data-path="${b.path}" d="${b.d}" stroke="${stroke}" stroke-width="${b.w.toFixed(2)}" opacity="${op.toFixed(2)}"/>`
       );
     }
     out.push(`</g>`);
 
-    // 受光侧高光（让主干有圆柱感）
-    out.push(`<g class="layer-hi" fill="none" stroke="#fffdf6" stroke-opacity=".62" stroke-linecap="round" transform="translate(${r1(lx)} ${r1(ly)})">`);
+    // 一层极淡的程序化木纤维纹理，用枝干自身作为遮罩，不会糊到叶子和花上。
+    out.push(`<g class="layer-cortex" mask="url(#gt-bark-mask)">
+      <rect x="0" y="0" width="${W}" height="${H}" fill="transparent" filter="url(#gt-bark-grain)" opacity=".52"/>
+    </g>`);
+
+    // 宽而柔的受光面：沿主枝向光侧铺一层暖色，不再只靠一根白线表现圆柱体积。
+    out.push(`<g class="layer-lit" fill="none" stroke="${pal.barkC}" stroke-opacity=".46" stroke-linecap="round" transform="translate(${r1(lx * 0.56)} ${r1(ly * 0.56)})">`);
+    for (const b of branches) {
+      if (b.depth > 2 || b.w < 2.1) continue;
+      out.push(`<path data-path="${b.path}" d="${b.d}" stroke-width="${(b.w * 0.48).toFixed(2)}"/>`);
+    }
+    out.push(`</g>`);
+
+    // 树皮纤维：两股方向略错开的断续沟纹，长度与粗细由枝条自己的稳定哈希决定。
+    // 用树体坐标系绘制，不引入图片、滤镜或额外异步资源。
+    out.push(`<g class="layer-fissure" fill="none" stroke-linecap="round">`);
+    for (const b of branches) {
+      if (b.depth > 4 || b.w < 2.4) continue;
+      const bh = hash32(params.seed + '|bark|' + b.path);
+      const warm = (bh & 1) === 0;
+      const ox = warm ? -lx * 0.78 : lx * 0.88;
+      const oy = warm ? -ly * 0.78 : ly * 0.88;
+      const branchDx = b.ex - b.x;
+      const branchDy = b.ey - b.y;
+      const branchLen = Math.hypot(branchDx, branchDy) || 1;
+      const nx = -branchDy / branchLen;
+      const ny = branchDx / branchLen;
+      const dashA = (2.6 + ((bh >>> 3) % 5) * 0.72).toFixed(1);
+      const dashB = (5.4 + ((bh >>> 9) % 8) * 0.86).toFixed(1);
+      const grooveW = Math.max(0.48, Math.min(2.1, b.w * (0.105 + ((bh >>> 17) % 4) * 0.018)));
+      out.push(`<path d="${b.d}" stroke="${warm ? pal.barkA : '#faf0d6'}" stroke-width="${grooveW.toFixed(2)}" stroke-dasharray="${dashA} ${dashB}" stroke-dashoffset="-${(bh >>> 22) % 17}" opacity="${warm ? '.42' : '.2'}" transform="translate(${r1(ox)} ${r1(oy)})"/>`);
+      // 粗枝上再排几股纵向木纹。位置沿枝条法线分布，始终落在枝干轮廓内部。
+      if (b.w > 3.1) {
+        const grainCount = b.depth === 0 ? 6 : b.depth === 1 ? 5 : b.depth === 2 ? 4 : 2;
+        for (let gi = 0; gi < grainCount; gi++) {
+          const spread = grainCount === 1 ? 0 : gi / (grainCount - 1) - 0.5;
+          const lateral = spread * b.w * 0.54;
+          const gh = hash32(bh + '|grain|' + gi);
+          const isRidge = gi % 3 === 0;
+          const grainW = Math.max(isRidge ? .82 : 1.02, Math.min(2.1, b.w * (isRidge ? .105 : .085)));
+          const grainDash = isRidge ? 'none' : `${4 + gh % 7} ${9 + (gh >>> 4) % 9}`;
+          out.push(`<path d="${b.d}" fill="none" stroke="${isRidge ? pal.barkC : '#172820'}" stroke-width="${grainW.toFixed(2)}" stroke-dasharray="${grainDash}" stroke-dashoffset="-${(gh >>> 7) % 17}" stroke-linecap="round" opacity="${isRidge ? '.38' : '.47'}" transform="translate(${r1(nx * lateral)} ${r1(ny * lateral)})"/>`);
+        }
+      }
+      if (b.depth <= 2 && b.w > 6) {
+        const fineDash = (3.8 + ((bh >>> 13) % 4)).toFixed(1);
+        const fineGap = (7.2 + ((bh >>> 19) % 7)).toFixed(1);
+        out.push(`<path d="${b.d}" stroke="${pal.barkA}" stroke-width="${Math.max(.55, b.w * .075).toFixed(2)}" stroke-dasharray="${fineDash} ${fineGap}" stroke-dashoffset="-${(bh >>> 25) % 13}" opacity=".34" transform="translate(${r1(-lx * .24)} ${r1(-ly * .24)})"/>`);
+      }
+    }
+    out.push(`</g>`);
+
+    // 树结只落在粗主干和一级主枝上，顺势旋转；同一棵树的树结不会随重绘乱跳。
+    out.push(`<g class="layer-knots">`);
+    let knotCount = 0;
+    for (const b of branches) {
+      if (b.depth > 1 || b.w < 7.2 || knotCount >= 5) continue;
+      const kh = hash32(params.seed + '|knot|' + b.path);
+      const chance = b.depth === 0 ? 72 : 34;
+      if ((kh % 100) >= chance) continue;
+      knotCount++;
+      const t = b.depth === 0 ? 0.38 + ((kh >>> 8) % 23) / 100 : 0.42 + ((kh >>> 8) % 16) / 100;
+      const u = 1 - t;
+      const qx = u * u * b.x + 2 * u * t * b.mx + t * t * b.ex;
+      const qy = u * u * b.y + 2 * u * t * b.my + t * t * b.ey;
+      const tx = 2 * u * (b.mx - b.x) + 2 * t * (b.ex - b.mx);
+      const ty = 2 * u * (b.my - b.y) + 2 * t * (b.ey - b.my);
+      const deg = Math.atan2(ty, tx) * 180 / Math.PI;
+      const rad = Math.max(2.3, Math.min(4.2, b.w * (0.22 + ((kh >>> 14) % 5) * .012)));
+      out.push(`<g transform="translate(${r1(qx)} ${r1(qy)}) rotate(${r1(deg)})">
+        <ellipse rx="${r1(rad * .76)}" ry="${r1(rad * 1.34)}" fill="${pal.barkA}" opacity=".64"/>
+        <path d="M${r1(-rad * .7)} ${r1(-rad * .25)} C${r1(-rad * .62)} ${r1(-rad * 1.42)}, ${r1(rad * .92)} ${r1(-rad * 1.08)}, ${r1(rad * .68)} ${r1(-rad * .12)} C${r1(rad * .38)} ${r1(rad * 1.05)}, ${r1(-rad * .55)} ${r1(rad * .82)}, ${r1(-rad * .7)} ${r1(-rad * .25)}Z" fill="${pal.barkA}" opacity=".78"/>
+        <path d="M${r1(-rad * .88)} ${r1(-rad * .38)} C${r1(-rad * .55)} ${r1(-rad * 1.25)}, ${r1(rad * .72)} ${r1(-rad * 1.02)}, ${r1(rad * .7)} ${r1(-rad * .22)}" fill="none" stroke="${pal.barkC}" stroke-width=".76" stroke-linecap="round" opacity=".5"/>
+        <path d="M${r1(-rad * .05)} ${r1(-rad * .68)} C${r1(rad * .62)} ${r1(-rad * .63)}, ${r1(rad * .58)} ${r1(rad * .28)}, ${r1(.08)} ${r1(rad * .56)}" fill="none" stroke="#fff7df" stroke-width=".7" stroke-linecap="round" opacity=".3"/>
+      </g>`);
+    }
+    out.push(`</g>`);
+
+    // 最后压一条窄高光，保留干净的轮廓边缘。
+    out.push(`<g class="layer-hi" fill="none" stroke="#fff8e7" stroke-opacity=".5" stroke-linecap="round" transform="translate(${r1(lx)} ${r1(ly)})">`);
     for (const b of branches) {
       if (b.depth > 3) continue;
-      out.push(`<path data-path="${b.path}" d="${b.d}" stroke-width="${(b.w * 0.34).toFixed(2)}"/>`);
+      out.push(`<path data-path="${b.path}" d="${b.d}" stroke-width="${Math.max(.62, b.w * 0.16).toFixed(2)}"/>`);
     }
     out.push(`</g>`);
 
@@ -635,7 +778,7 @@
     out.push(`<g class="leaves">`);
     frontPicked.forEach((l, i) => {
       const cls = i % 6 === 0 ? 'lvg' : 'lvg still';
-      out.push(`<g class="${cls}" style="animation-delay:-${l.delay}s">${leaf(l.x, l.y, l.rot, l.sc, l.c)}</g>`);
+      out.push(`<g class="${cls}" data-lx="${r1(l.x)}" data-ly="${r1(l.y)}" style="animation-delay:-${l.delay}s">${leaf(l.x, l.y, l.rot, l.sc, l.c)}</g>`);
     });
     out.push(`</g>`);
 
@@ -689,13 +832,15 @@
     if (animate !== false) {
       // 描边层 + 阴影层 + 高光层一起生长，否则生长过程中会露出黑色剪影
       const shadowMap = new Map();
+      const litMap = new Map();
       svg.querySelectorAll('.layer-shadow path').forEach((p) => shadowMap.set(p.dataset.path, p));
+      svg.querySelectorAll('.layer-lit path').forEach((p) => litMap.set(p.dataset.path, p));
       const hiMap = new Map();
       svg.querySelectorAll('.layer-hi path').forEach((p) => hiMap.set(p.dataset.path, p));
 
       const pairs = [];
       svg.querySelectorAll('path.br.draw').forEach((p) => {
-        const mates = [shadowMap.get(p.dataset.path), hiMap.get(p.dataset.path)].filter(Boolean);
+        const mates = [shadowMap.get(p.dataset.path), litMap.get(p.dataset.path), hiMap.get(p.dataset.path)].filter(Boolean);
         try {
           const L = p.getTotalLength();
           p.style.strokeDasharray = L;

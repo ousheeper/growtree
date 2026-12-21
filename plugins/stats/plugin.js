@@ -73,6 +73,9 @@
           card('今日敲击', (s.stats.keysToday || 0).toLocaleString()),
           card('累计敲击', (s.stats.keysTotal || 0).toLocaleString()),
           card('敲击换养分', s.stats.keyNut || 0),
+          card('专注完成', `${(s.focus && s.focus.completed) || 0}<small>轮</small>`),
+          card('生态访客', `${Object.keys((s.ecology && s.ecology.seen) || {}).length}<small>/7</small>`),
+          card('羁绊', `${(s.bond && s.bond.level) || 1}<small>/5 · ${(s.bond && s.bond.xp) || 0} 点</small>`),
           card('存活时长', dur(alive))
         ].join('');
 
@@ -119,6 +122,9 @@
       offs.push(ctx.on('weather', render));
       offs.push(ctx.on('season', render));
       offs.push(ctx.on('economy', render));
+      offs.push(ctx.on('focus-complete', render));
+      offs.push(ctx.on('ecology', render));
+      offs.push(ctx.on('bond', render));
       const timer = setInterval(render, 20000);
 
       return {
